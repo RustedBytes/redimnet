@@ -19,10 +19,12 @@ out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
 targets=()
 for abi in $ABIS; do targets+=(-t "$abi"); done
-cargo ndk "${targets[@]}" -P "$API" -o "$out/jniLibs" build --release -p redimnet-jni "$@"
-
-strip="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/$(uname -s | tr '[:upper:]' '[:lower:]')-x86_64/bin/llvm-strip"
-find "$out/jniLibs" -name '*.so' -exec "$strip" --strip-unneeded {} \;
+# The same build as .github/workflows/release.yml: symbol tables out (the JNI exports stay
+# in .dynsym), 16 KB pages as Google Play requires for Android 15+ devices.
+export CARGO_PROFILE_RELEASE_STRIP=symbols
+export CARGO_TARGET_AARCH64_LINUX_ANDROID_RUSTFLAGS="-C link-arg=-Wl,-z,max-page-size=16384"
+export CARGO_TARGET_X86_64_LINUX_ANDROID_RUSTFLAGS="-C link-arg=-Wl,-z,max-page-size=16384"
+cargo ndk "${targets[@]}" -P "$API" -o "$out/jniLibs" build --release --locked -p redimnet-jni "$@"
 mkdir -p "$out/java" && cp -r crates/redimnet-jni/java/. "$out/java/"
 
 mkdir -p dist

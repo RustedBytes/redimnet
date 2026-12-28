@@ -7,15 +7,8 @@ enroll a voice once, then compare new recordings against it, with no network.
 
 ## Get it
 
-Build the Android libraries with [cargo-ndk](https://github.com/bbqsrc/cargo-ndk) and the
-Android NDK, from a checkout of the [repository](https://github.com/RustedBytes/redimnet):
-
-```sh
-cargo install cargo-ndk
-ANDROID_NDK_HOME=/path/to/android-ndk scripts/build-android.sh
-```
-
-This writes `dist/redimnet-jni-android-<version>.zip`:
+Each [GitHub release](https://github.com/RustedBytes/redimnet/releases) has
+`redimnet-jni-android-<version>.zip` (and its `.sha256`):
 
 ```text
 jniLibs/arm64-v8a/libredimnet_jni.so       # phones, 4.5 MB
@@ -25,12 +18,15 @@ java/io/github/rustedbytes/redimnet/*.java
 
 Copy `jniLibs/` to `app/src/main/jniLibs/` and the `java/` sources to
 `app/src/main/java/`. If R8 minifies the app, keep the wrapper:
-`-keep class io.github.rustedbytes.redimnet.** { *; }`.
+`-keep class io.github.rustedbytes.redimnet.** { *; }`. The libraries target Android 7.0
+(API 24) and later and use 16 KB pages, as Google Play requires for Android 15+ devices.
 
-Or call cargo-ndk directly:
+Or build it yourself with [cargo-ndk](https://github.com/bbqsrc/cargo-ndk) and the Android
+NDK, from a checkout of the [repository](https://github.com/RustedBytes/redimnet):
 
 ```sh
-cargo ndk -t arm64-v8a -t x86_64 -P 24 -o app/src/main/jniLibs build --release -p redimnet-jni
+cargo install cargo-ndk
+ANDROID_NDK_HOME=/path/to/android-ndk scripts/build-android.sh   # dist/redimnet-jni-android-<version>.zip
 ```
 
 | Feature | |

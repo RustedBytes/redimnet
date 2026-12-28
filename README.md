@@ -74,6 +74,17 @@ cargo install cargo-ndk
 ANDROID_NDK_HOME=/path/to/android-ndk scripts/build-android.sh   # dist/redimnet-jni-android-<version>.zip
 ```
 
+### Releases
+
+Pushing a `v*` tag runs `.github/workflows/release.yml`: it builds the Android libraries
+(`arm64-v8a`, `x86_64`), checks their JNI exports and 16 KB alignment, and attaches
+`redimnet-jni-android-<tag>.zip` and its SHA-256 to the GitHub release, which it creates if
+needed. Running the workflow by hand gives the archive as a workflow artifact only.
+
+```sh
+git tag v0.1.0 && git push origin v0.1.0
+```
+
 ## License
 
 MIT, like the reference implementation; see [LICENSE](LICENSE). Cite the paper if you use

@@ -1,0 +1,97 @@
+name: Release
+
+# On a version tag: build the JNI library for Android and attach it, with the Java wrapper,
+# to the GitHub release (created if the tag has none yet). Run it by hand to get the archive
+# as a workflow artifact only.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+  # Android ABIs to build (cargo-ndk names): phones and the emulator.
+  ANDROID_ABIS: arm64-v8a x86_64
+  # Android 7.0 and later.
+  ANDROID_API: "24"
+
+jobs:
+  android-jni:
+    name: Android JNI library
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      # python/ (the reference implementation, a submodule) is not needed for the build.
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,x86_64-linux-android
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: android-jni
+
+      - name: Install cargo-ndk
+        run: cargo install cargo-ndk --locked
+
+      - name: Build libredimnet_jni.so
+        env:
+          # Symbol tables out (the JNI exports stay in .dynsym).
+          CARGO_PROFILE_RELEASE_STRIP: symbols
+          # 16 KB page alignment, required by Google Play for Android 15+ devices.
+          CARGO_TARGET_AARCH64_LINUX_ANDROID_RUSTFLAGS: -C link-arg=-Wl,-z,max-page-size=16384
+          CARGO_TARGET_X86_64_LINUX_ANDROID_RUSTFLAGS: -C link-arg=-Wl,-z,max-page-size=16384
+        run: |
+          # The newest NDK preinstalled on GitHub's Ubuntu runners. The runner sets these in
+          # the shell environment only, not in the workflow's `env` context.
+          export ANDROID_NDK_HOME="${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_ROOT}"
+          unset ANDROID_NDK_ROOT
+          echo "NDK: $ANDROID_NDK_HOME"
+          targets=()
+          for abi in $ANDROID_ABIS; do targets+=(-t "$abi"); done
+          cargo ndk "${targets[@]}" -P "$ANDROID_API" -o dist/jniLibs \
+            build --release --locked -p redimnet-jni
+
+      - name: Check the libraries
+        run: |
+          readelf="$(ls -d "${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_ROOT}"/toolchains/llvm/prebuilt/*/bin | head -1)/llvm-readelf"
+          for so in dist/jniLibs/*/libredimnet_jni.so; do
+            exports=$("$readelf" --dyn-syms -W "$so" | grep -c 'Java_io_github_rustedbytes_redimnet_ReDimNet_')
+            aligned=$("$readelf" -lW "$so" | awk '$1 == "LOAD" && $NF != "0x4000"' | wc -l)
+            echo "$so: $(stat -c %s "$so") bytes, $exports JNI exports"
+            [[ "$exports" -eq 7 ]] || { echo "::error::$so: expected 7 JNI exports, found $exports"; exit 1; }
+            [[ "$aligned" -eq 0 ]] || { echo "::error::$so: LOAD segments not 16 KB aligned"; exit 1; }
+          done
+
+      - name: Package
+        id: package
+        run: |
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then version="$GITHUB_REF_NAME"; else version="${GITHUB_SHA::7}"; fi
+          name="redimnet-jni-android-$version"
+          mkdir -p "pkg/$name"
+          cp -r dist/jniLibs "pkg/$name/"
+          cp -r crates/redimnet-jni/java crates/redimnet-jni/README.md crates/redimnet-jni/LICENSE "pkg/$name/"
+          (cd pkg && zip -r -9 "$name.zip" "$name" && sha256sum "$name.zip" > "$name.zip.sha256")
+          ls -l pkg "pkg/$name"/jniLibs/*
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.package.outputs.name }}
+          path: |
+            pkg/*.zip
+            pkg/*.zip.sha256
+
+      - name: Attach to the GitHub release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NAME: ${{ steps.package.outputs.name }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 \
+            || gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes
+          gh release upload "$GITHUB_REF_NAME" "pkg/$NAME.zip" "pkg/$NAME.zip.sha256" --clobber
