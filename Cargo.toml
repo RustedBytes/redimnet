@@ -8,7 +8,6 @@ license = "MIT"
 readme = "README.md"
 documentation = "https://docs.rs/redimnet"
 repository = "https://github.com/RustedBytes/redimnet"
-homepage = "https://github.com/RustedBytes/redimnet"
 keywords = ["speaker-verification", "speaker-embedding", "redimnet", "burn", "audio"]
 categories = ["multimedia::audio", "science"]
 # The tests need the checkpoints and the reference outputs from `tests/data`; neither is
