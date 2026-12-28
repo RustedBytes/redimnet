@@ -16,5 +16,5 @@ declare -A CFGS=(
 )
 for n in "${!CFGS[@]}"; do
   "$PY" scripts/make_random_checkpoint.py "weights/random/$n.pt" "${CFGS[$n]}"
-  "$PY" scripts/make_reference.py "weights/random/$n.pt" "tests/data/random-$n" --seconds 2.3
+  "$PY" scripts/make_reference.py "weights/random/$n.pt" "crates/redimnet/tests/data/random-$n" --seconds 2.3
 done

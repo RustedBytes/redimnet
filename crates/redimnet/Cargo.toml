@@ -1,0 +1,78 @@
+[package]
+name = "redimnet"
+description = "ReDimNet2 speaker embeddings (speaker verification) in pure Rust with Burn; loads the released PyTorch checkpoints directly"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+readme = "README.md"
+documentation = "https://docs.rs/redimnet"
+keywords = ["speaker-verification", "speaker-embedding", "redimnet", "burn", "audio"]
+categories = ["multimedia::audio", "science"]
+# The tests need the checkpoints and the reference outputs from `tests/data`; neither is
+# shipped.
+include = ["/src/**/*.rs", "/examples/embed.rs", "/README.md", "/LICENSE"]
+
+[features]
+default = ["flex", "wav"]
+
+# --- Compute backends. Several can be enabled; pick one at run time with a `Device`.
+# Pure-Rust CPU backend, no system dependencies: SIMD element-wise kernels and multithreading.
+flex = ["burn/flex", "burn/simd", "burn/rayon"]
+# flex on Apple Silicon: matrix products on the AMX coprocessor (M1-M3, experimental).
+apple-amx = ["flex", "burn/apple-amx"]
+# Any GPU through wgpu (Vulkan, Metal, DirectX 12).
+wgpu = ["burn/wgpu"]
+# Apple GPUs through Metal.
+metal = ["burn/metal"]
+# NVIDIA GPUs through CUDA. Does not build with the crates.io release of Burn 0.23.0-pre.4
+# (cubecl-llvm and pliron-llvm disagree on llvm-sys features); use `wgpu` meanwhile.
+cuda = ["burn/cuda"]
+
+# --- GPU tuning (no effect on flex).
+# Kernel fusion.
+fusion = ["burn/fusion"]
+# Benchmarks kernel variants on first use of each input shape and keeps the fastest. About
+# 5x faster on a discrete GPU afterwards, but the first call of a process takes tens of
+# seconds and each new input length a few more: for long-running services, not for one-shot
+# command-line use.
+autotune = ["burn/autotune"]
+
+# --- I/O
+# Reading WAV files (`audio::read_wav`, `audio::read_wav_at`).
+wav = ["dep:hound"]
+
+[dependencies]
+burn = { workspace = true }
+burn-store = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+hound = { workspace = true, optional = true }
+
+[dev-dependencies]
+anyhow = { workspace = true }
+clap = { workspace = true }
+
+[[example]]
+name = "embed"
+required-features = ["wav"]
+
+# Developer tool: compares with a reference from `scripts/make_reference.py`.
+[[example]]
+name = "compare"
+required-features = ["flex"]
+
+[[test]]
+name = "reference"
+required-features = ["flex"]
+
+[package.metadata.docs.rs]
+# The API does not depend on the backend; leaving the backends out keeps the build small.
+no-default-features = true
+features = ["wav"]
+rustdoc-args = ["--cfg", "docsrs"]
+
+[lints]
+workspace = true

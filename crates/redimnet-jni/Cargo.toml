@@ -1,0 +1,39 @@
+[package]
+name = "redimnet-jni"
+description = "JNI bindings (Android, JVM) for the redimnet speaker embedding models"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+readme = "README.md"
+keywords = ["speaker-verification", "speaker-embedding", "android", "jni", "burn"]
+categories = ["multimedia::audio", "api-bindings"]
+include = ["/src/**/*.rs", "/java/**/*.java", "/README.md", "/LICENSE"]
+
+[lib]
+# `libredimnet_jni.so`, loaded from Java with `System.loadLibrary("redimnet_jni")`.
+crate-type = ["cdylib"]
+
+[features]
+default = ["flex"]
+# CPU: Burn's pure-Rust backend, multithreaded (`ReDimNet.DEVICE_CPU`).
+flex = ["redimnet/flex"]
+# GPU through wgpu: Vulkan on Android (`ReDimNet.DEVICE_GPU`).
+wgpu = ["redimnet/wgpu"]
+
+[dependencies]
+redimnet = { workspace = true }
+jni = { workspace = true }
+thiserror = { workspace = true }
+
+# Not `workspace = true`: exporting JNI symbols needs `#[unsafe(no_mangle)]`, which the
+# workspace's `unsafe_code = "forbid"` would reject. Here it is denied and allowed only on
+# the exported functions and the handle conversions.
+[lints.rust]
+unsafe_code = "deny"
+rust_2018_idioms = { level = "warn", priority = -1 }
+unreachable_pub = "warn"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }

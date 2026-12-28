@@ -1,6 +1,6 @@
 //! Compares the Rust model with a reference dumped by `scripts/make_reference.py`.
 //!
-//! `cargo run --release --example compare -- weights/pt/b0-vox2-lm.pt tests/data/b0-vox2-lm`
+//! `cargo run --release --example compare -- weights/pt/b0-vox2-lm.pt crates/redimnet/tests/data/b0-vox2-lm`
 
 use std::path::Path;
 use std::time::Instant;

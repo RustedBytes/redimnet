@@ -1,87 +1,34 @@
-[package]
-name = "redimnet"
-description = "ReDimNet2 speaker embeddings (speaker verification) in pure Rust with Burn; loads the released PyTorch checkpoints directly"
+[workspace]
+resolver = "3"
+members = ["crates/redimnet", "crates/redimnet-jni"]
+
+[workspace.package]
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.101"
 license = "MIT"
-readme = "README.md"
-documentation = "https://docs.rs/redimnet"
 repository = "https://github.com/RustedBytes/redimnet"
-keywords = ["speaker-verification", "speaker-embedding", "redimnet", "burn", "audio"]
-categories = ["multimedia::audio", "science"]
-# The tests need the checkpoints and the reference outputs from `tests/data`; neither is
-# shipped. `python/` is the reference implementation, kept for regenerating the references.
-include = ["/src/**/*.rs", "/examples/embed.rs", "/README.md", "/LICENSE"]
 
-[features]
-default = ["flex", "wav"]
-
-# --- Compute backends. Several can be enabled; pick one at run time with a `Device`.
-# Pure-Rust CPU backend, no system dependencies: SIMD element-wise kernels and multithreading.
-flex = ["burn/flex", "burn/simd", "burn/rayon"]
-# flex on Apple Silicon: matrix products on the AMX coprocessor (M1-M3, experimental).
-apple-amx = ["flex", "burn/apple-amx"]
-# Any GPU through wgpu (Vulkan, Metal, DirectX 12).
-wgpu = ["burn/wgpu"]
-# Apple GPUs through Metal.
-metal = ["burn/metal"]
-# NVIDIA GPUs through CUDA. Does not build with the crates.io release of Burn 0.23.0-pre.4
-# (cubecl-llvm and pliron-llvm disagree on llvm-sys features); use `wgpu` meanwhile.
-cuda = ["burn/cuda"]
-
-# --- GPU tuning (no effect on flex).
-# Kernel fusion.
-fusion = ["burn/fusion"]
-# Benchmarks kernel variants on first use of each input shape and keeps the fastest. About
-# 5x faster on a discrete GPU afterwards, but the first call of a process takes tens of
-# seconds and each new input length a few more: for long-running services, not for one-shot
-# command-line use.
-autotune = ["burn/autotune"]
-
-# --- I/O
-# Reading WAV files (`audio::read_wav`, `audio::read_wav_at`).
-wav = ["dep:hound"]
-
-[dependencies]
+[workspace.dependencies]
+redimnet = { version = "0.1.0", path = "crates/redimnet", default-features = false }
 burn = { version = "=0.23.0-pre.4", default-features = false, features = ["std"] }
 # Only the PyTorch checkpoint reader is used.
 burn-store = { version = "=0.23.0-pre.4", default-features = false, features = ["std", "pytorch"] }
 serde = { version = "1.0.200", features = ["derive"] }
 serde_json = "1.0.100"
 thiserror = "2"
-hound = { version = "3.5.1", optional = true }
-
-[dev-dependencies]
+hound = "3.5.1"
+jni = "0.22"
 anyhow = "1"
 clap = { version = "4.5", features = ["derive"] }
 
-[[example]]
-name = "embed"
-required-features = ["wav"]
-
-# Developer tool: compares with a reference from `scripts/make_reference.py`.
-[[example]]
-name = "compare"
-required-features = ["flex"]
-
-[[test]]
-name = "reference"
-required-features = ["flex"]
-
-[package.metadata.docs.rs]
-# The API does not depend on the backend; leaving the backends out keeps the build small.
-no-default-features = true
-features = ["wav"]
-rustdoc-args = ["--cfg", "docsrs"]
-
-[lints.rust]
+[workspace.lints.rust]
 unsafe_code = "forbid"
 missing_docs = "warn"
 rust_2018_idioms = { level = "warn", priority = -1 }
 unreachable_pub = "warn"
 
-[lints.clippy]
+[workspace.lints.clippy]
 all = { level = "warn", priority = -1 }
 
 # Burn's kernels are unusably slow unoptimised; optimise dependencies even in dev builds.

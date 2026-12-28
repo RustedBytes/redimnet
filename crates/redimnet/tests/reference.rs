@@ -3,7 +3,8 @@
 //! The references in `tests/data` come from `scripts/make_reference.py`. The checkpoints are
 //! not in the repository: a model test looks for `weights/pt/<name>.pt` (released models) or
 //! `weights/random/<name>.pt` (random-weight models from `scripts/make_random_checkpoint.py`)
-//! under `$REDIMNET_WEIGHTS` (default: the crate root) and is skipped when it is missing.
+//! under `$REDIMNET_WEIGHTS` (default: `weights/` at the workspace root) and is skipped when
+//! it is missing.
 
 use std::path::{Path, PathBuf};
 
@@ -35,7 +36,7 @@ fn max_abs_diff(a: &[f32], b: &[f32]) -> f32 {
 fn checkpoint(name: &str) -> Option<PathBuf> {
     let root = std::env::var_os("REDIMNET_WEIGHTS")
         .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("weights"));
+        .unwrap_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../weights"));
     let path = match name.strip_prefix("random-") {
         Some(random) => root.join("random").join(format!("{random}.pt")),
         None => root.join("pt").join(format!("{name}.pt")),
