@@ -1,8 +1,8 @@
-# redimnet-burn
+# redimnet
 
-[![crates.io](https://img.shields.io/crates/v/redimnet-burn.svg)](https://crates.io/crates/redimnet-burn)
-[![docs.rs](https://img.shields.io/docsrs/redimnet-burn)](https://docs.rs/redimnet-burn)
-[![license](https://img.shields.io/crates/l/redimnet-burn.svg)](LICENSE)
+[![crates.io](https://img.shields.io/crates/v/redimnet.svg)](https://crates.io/crates/redimnet)
+[![docs.rs](https://img.shields.io/docsrs/redimnet)](https://docs.rs/redimnet)
+[![license](https://img.shields.io/crates/l/redimnet.svg)](LICENSE)
 
 [ReDimNet2](https://github.com/PalabraAI/redimnet2) speaker embeddings in pure Rust, on
 [Burn](https://burn.dev) `0.23.0-pre.4`, for inference.
@@ -27,11 +27,11 @@ the reference embeddings with a cosine similarity of 1.0000000 (embedding norms 
 ## Usage
 
 ```sh
-cargo add redimnet-burn
+cargo add redimnet
 ```
 
-The library is imported as `redimnet`. It re-exports `burn` and `Device`, so you do not need
-to depend on the Burn pre-release yourself.
+It re-exports `burn` and `Device`, so you do not need to depend on the Burn pre-release
+yourself.
 
 ```rust
 use redimnet::{Device, ReDimNet2, audio, cosine_similarity};

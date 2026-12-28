@@ -1,12 +1,12 @@
 [package]
-name = "redimnet-burn"
+name = "redimnet"
 description = "ReDimNet2 speaker embeddings (speaker verification) in pure Rust with Burn; loads the released PyTorch checkpoints directly"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.101"
 license = "MIT"
 readme = "README.md"
-documentation = "https://docs.rs/redimnet-burn"
+documentation = "https://docs.rs/redimnet"
 repository = "https://github.com/RustedBytes/redimnet"
 homepage = "https://github.com/RustedBytes/redimnet"
 keywords = ["speaker-verification", "speaker-embedding", "redimnet", "burn", "audio"]
@@ -14,10 +14,6 @@ categories = ["multimedia::audio", "science"]
 # The tests need the checkpoints and the reference outputs from `tests/data`; neither is
 # shipped. `python/` is the reference implementation, kept for regenerating the references.
 include = ["/src/**/*.rs", "/examples/embed.rs", "/README.md", "/LICENSE"]
-
-[lib]
-# Imported as `redimnet`.
-name = "redimnet"
 
 [features]
 default = ["flex", "wav"]
