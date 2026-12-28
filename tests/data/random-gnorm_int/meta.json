@@ -1,0 +1,18 @@
+{
+ "checkpoint": "gnorm_int.pt",
+ "signal": "synthetic_2.3s.f32",
+ "wav": [
+  1,
+  36800
+ ],
+ "feat": [
+  1,
+  72,
+  229
+ ],
+ "emb": [
+  1,
+  64
+ ],
+ "torch": "2.16.0+cu132"
+}

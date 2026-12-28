@@ -1,0 +1,18 @@
+{
+ "checkpoint": "b6-vb2+vox2+cnc2_v0-ptn.pt",
+ "signal": "synthetic_3.0s.f32",
+ "wav": [
+  1,
+  48000
+ ],
+ "feat": [
+  1,
+  72,
+  299
+ ],
+ "emb": [
+  1,
+  192
+ ],
+ "torch": "2.16.0+cu132"
+}
